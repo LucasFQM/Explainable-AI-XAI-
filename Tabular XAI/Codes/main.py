@@ -17,6 +17,7 @@ from plots import LossPlotter
 from XAI.PFI import PermutationFeatureImportance
 from XAI.Others.DCI import DropColumnImportance
 from XAI.LIME import LIME
+from XAI.SHAP import SHAP
 
 
 # ------------------ Reproducibility --------------------------------
@@ -197,34 +198,65 @@ def predict_fn(X):
 
 # ------------------ LIME (Local Interpretable Model-agnostic Explanations) ----------------------
 
-# Malignant = 1, Benign = 0
+# Malignant = 0, Benign = 1
 
-lime = LIME(
-    X_train=X_train,
-    X_test=X_test,
-    feature_names=feature_names,
-    classes=["Malignant", "Benign"],
-    mode="classification",
-    discretize_continuous=True,
-    random_state=seed
-)
+# lime = LIME(
+#    X_train=X_train,
+#    X_test=X_test,
+#    feature_names=feature_names,
+#    classes=["Malignant", "Benign"],
+#    mode="classification",
+#    discretize_continuous=True,
+#    random_state=seed
+# )
 
-instance_index = 0
+# instance_index = 1
 
-explanation = lime.explain(
-    predict_fn=predict_fn,
-    instance_index=instance_index,
-    num_features=20,
-    num_samples=5000
-)
+# explanation = lime.explain(
+#    predict_fn=predict_fn,
+#    instance_index=instance_index,
+#    num_features=20,
+#    num_samples=5000
+# )
 
-fig = lime.plot(
-    explanation,
-    label=1
-)
+# fig = lime.plot(
+#    explanation,
+#    label=1
+# )
 
-plt.show()
+# plt.show()
 
-plt.close(fig)
+# plt.close(fig)
 
 # ------------------ End of LIME -------------------------------------
+
+
+
+# ------------------ SHAP (SHapley Additive exPlanations) ----------------------
+
+shap = SHAP(
+    predict_fn=predict_fn,
+    X_train=X_train,
+    X_test=X_test,
+    random_state=seed,
+    feature_names=feature_names
+)
+
+shap_local = shap.explain(
+    instance_index=0,
+    num_samples=5000,
+    class_index=1
+)
+
+shap.plot(shap_local, plot_type="waterfall")
+
+
+shap_global = shap.explain(
+    num_samples=5000,
+    class_index=1
+)
+
+shap.plot(shap_global, plot_type="summary")
+
+# -------------------------- End of SHAP -------------------------------------
+
