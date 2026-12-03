@@ -18,6 +18,7 @@ from XAI.PFI import PermutationFeatureImportance
 from XAI.Others.DCI import DropColumnImportance
 from XAI.LIME import LIME
 from XAI.SHAP import SHAP
+from XAI.DICE import DICE
 
 
 # ------------------ Reproducibility --------------------------------
@@ -234,29 +235,66 @@ def predict_fn(X):
 
 # ------------------ SHAP (SHapley Additive exPlanations) ----------------------
 
-shap = SHAP(
-    predict_fn=predict_fn,
-    X_train=X_train,
-    X_test=X_test,
-    random_state=seed,
-    feature_names=feature_names
-)
+# shap = SHAP(
+#     predict_fn=predict_fn,
+#     X_train=X_train,
+#     X_test=X_test,
+#     random_state=seed,
+#     feature_names=feature_names
+# )
 
-shap_local = shap.explain(
-    instance_index=0,
-    num_samples=5000,
-    class_index=1
-)
+# shap_local = shap.explain(
+#     instance_index=0,
+#     num_samples=5000,
+#     class_index=1
+# )
 
-shap.plot(shap_local, plot_type="waterfall")
+# shap.plot(shap_local, plot_type="waterfall")
 
 
-shap_global = shap.explain(
-    num_samples=5000,
-    class_index=1
-)
+# shap_global = shap.explain(
+#     num_samples=5000,
+#     class_index=1
+# )
 
-shap.plot(shap_global, plot_type="summary")
+# shap.plot(shap_global, plot_type="summary")
 
 # -------------------------- End of SHAP -------------------------------------
 
+# ------------------ DiCE (Diverse Counterfactual Explanations) ----------------------
+
+dice = DICE(
+    model=model,
+    X_train=X_train,
+    y_train=y_train,
+    feature_names=feature_names,
+    random_state=seed
+)
+
+instance_index = 0
+
+explanation = dice.explain(
+    X_test=X_test,
+    instance_index=instance_index,
+    total_CFs=4
+)
+
+cf = explanation.cf_examples_list[0]
+
+original = cf.test_instance_df.drop(columns="target").iloc[0]
+original_class = int(cf.test_instance_df["target"].iloc[0])
+cfs = cf.final_cfs_df
+
+print(f"Instância {instance_index} | classe original: {original_class}")
+print(f"Contrafactuais gerados: {len(cfs)}\n")
+
+for i, row in cfs.iterrows():
+    values = row.drop("target")
+    changed = values[~np.isclose(values.values.astype(float), original.values.astype(float))]
+
+    print(f"Contrafactual {i} | classe {original_class} -> {int(row['target'])}")
+    for feat, new_val in changed.items():
+        print(f"  {feat}: {original[feat]:.3f} -> {new_val:.3f} (delta {new_val - original[feat]:+.3f})")
+    print()
+
+# -------------------------- End of DiCE -------------------------------------
